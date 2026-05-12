@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محضر سحب عينات – المواد البترولية والبتروكيماوية</title>
+
+  <!-- Google Fonts: Arabic-friendly combination -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ══════════════ TOP ACTION BAR ══════════════ -->
+<div class="action-bar no-print">
+  <div class="action-bar-inner">
+    <div class="brand">
+      <span class="brand-icon">🛢️</span>
+      <div>
+        <div class="brand-title">محضر سحب عينات</div>
+        <div class="brand-sub">نظام المواد البترولية والبتروكيماوية</div>
+      </div>
+    </div>
+    <div class="action-buttons">
+      <button class="btn btn-secondary" onclick="resetForm()">
+        <span>↺</span> تفريغ النموذج
+      </button>
+      <button class="btn btn-outline" onclick="previewForm()">
+        <span>👁</span> معاينة قبل الطباعة
+      </button>
+      <button class="btn btn-word" onclick="exportWord()">
+        <span>📄</span> تصدير Word
+      </button>
+      <button class="btn btn-primary" onclick="exportPDF()">
+        <span>🖨</span> طباعة PDF
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ PREVIEW BANNER ══════════════ -->
+<div id="previewBanner" class="preview-banner no-print hidden">
+  <div class="preview-banner-inner">
+    <span>👁 وضع المعاينة — هذا ما سيظهر في المستند المُصدَّر</span>
+    <button onclick="closePreview()" class="btn btn-sm btn-close-preview">إغلاق المعاينة ✕</button>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN FORM ══════════════ -->
+<div class="page-wrapper" id="formArea">
+  <form id="mainForm" novalidate>
+
+    <!-- ─── HEADER ─── -->
+    <div class="doc-header">
+      <div class="doc-header-logo">
+        <div class="logo-circle">
+          <span>🛢️</span>
+        </div>
+        <div class="logo-text">
+          <div class="org-name">المملكة العربية السعودية</div>
+          <div class="org-sub">هيئة المواد البترولية والبتروكيماوية</div>
+        </div>
+      </div>
+      <div class="doc-header-title">
+        <h1>محضر سحب عينات</h1>
+        <div class="doc-subtitle">نظام المواد البترولية والبتروكيماوية</div>
+        <div class="classification-badge">مقيد — Restricted</div>
+      </div>
+      <div class="doc-header-ref">
+        <label class="ref-label">الرقم المرجعي</label>
+        <input type="text" id="refNumber" name="refNumber" class="ref-input" placeholder="أدخل الرقم المرجعي" />
+        <div class="doc-date-display" id="autoDate"></div>
+      </div>
+    </div>
+
+    <!-- ─── SECTION 1: بيانات الزيارة ─── -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-number">١</span>
+        <h2>بيانات الزيارة</h2>
+      </div>
+      <div class="section-body">
+        <div class="field-row cols-4">
+          <div class="field-group">
+            <label class="field-label required">اليوم</label>
+            <select name="day" id="day" class="field-input" required>
+              <option value="">اختر اليوم</option>
+              <option>الأحد</option><option>الاثنين</option><option>الثلاثاء</option>
+              <option>الأربعاء</option><option>الخميس</option><option>الجمعة</option><option>السبت</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label required">التاريخ</label>
+            <input type="date" name="visitDate" id="visitDate" class="field-input" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label required">الوقت</label>
+            <input type="time" name="visitTime" id="visitTime" class="field-input" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label required">المنطقة</label>
+            <select name="region" id="region" class="field-input" required>
+              <option value="">اختر المنطقة</option>
+              <option>الرياض</option><option>مكة المكرمة</option><option>المدينة المنورة</option>
+              <option>الشرقية</option><option>عسير</option><option>تبوك</option>
+              <option>حائل</option><option>القصيم</option><option>الجوف</option>
+              <option>نجران</option><option>جازان</option><option>الباحة</option><option>الحدود الشمالية</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row cols-4">
+          <div class="field-group">
+            <label class="field-label required">المدينة</label>
+            <input type="text" name="city" id="city" class="field-input" placeholder="المدينة" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label">الحي</label>
+            <input type="text" name="district" id="district" class="field-input" placeholder="الحي" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">الشارع</label>
+            <input type="text" name="street" id="street" class="field-input" placeholder="الشارع" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">الإحداثيات</label>
+            <input type="text" name="coordinates" id="coordinates" class="field-input" placeholder="خط العرض، خط الطول" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SECTION 2: بيانات المنشأة ─── -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-number">٢</span>
+        <h2>بيانات المنشأة</h2>
+      </div>
+      <div class="section-body">
+        <div class="field-row cols-3">
+          <div class="field-group">
+            <label class="field-label required">اسم المنشأة</label>
+            <input type="text" name="facilityName" id="facilityName" class="field-input" placeholder="اسم المنشأة" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label">رقم المنشأة الموحد</label>
+            <input type="text" name="facilityUnifiedNo" id="facilityUnifiedNo" class="field-input" placeholder="الرقم الموحد" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">حالة السجل التجاري</label>
+            <select name="crStatus" id="crStatus" class="field-input">
+              <option value="">اختر الحالة</option>
+              <option>سارٍ</option>
+              <option>منتهي</option>
+              <option>موقوف</option>
+              <option>ملغى</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row cols-2 align-start">
+          <div class="field-group">
+            <label class="field-label required">نوع المنشأة</label>
+            <div class="checkbox-group horizontal">
+              <label class="checkbox-label">
+                <input type="radio" name="facilityType" value="فرد" />
+                <span class="checkbox-custom radio-custom"></span>
+                فرد
+              </label>
+              <label class="checkbox-label">
+                <input type="radio" name="facilityType" value="مؤسسة" />
+                <span class="checkbox-custom radio-custom"></span>
+                مؤسسة
+              </label>
+              <label class="checkbox-label">
+                <input type="radio" name="facilityType" value="شركة" />
+                <span class="checkbox-custom radio-custom"></span>
+                شركة
+              </label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label required">نوع الهوية</label>
+            <div class="checkbox-group horizontal">
+              <label class="checkbox-label">
+                <input type="radio" name="idType" value="هوية وطنية" />
+                <span class="checkbox-custom radio-custom"></span>
+                هوية وطنية
+              </label>
+              <label class="checkbox-label">
+                <input type="radio" name="idType" value="إقامة" />
+                <span class="checkbox-custom radio-custom"></span>
+                إقامة
+              </label>
+              <label class="checkbox-label">
+                <input type="radio" name="idType" value="سجل تجاري" />
+                <span class="checkbox-custom radio-custom"></span>
+                سجل تجاري
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SECTION 3: بيانات ممثل المنشأة ─── -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-number">٣</span>
+        <h2>بيانات ممثل المنشأة</h2>
+      </div>
+      <div class="section-body">
+        <div class="field-row cols-3">
+          <div class="field-group">
+            <label class="field-label required">الاسم</label>
+            <input type="text" name="repName" id="repName" class="field-input" placeholder="اسم الممثل" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label required">رقم السجل المدني</label>
+            <input type="text" name="repCivilId" id="repCivilId" class="field-input" placeholder="رقم السجل المدني" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label required">رقم الجوال</label>
+            <input type="tel" name="repPhone" id="repPhone" class="field-input" placeholder="05xxxxxxxx" required />
+          </div>
+        </div>
+        <div class="field-row cols-2">
+          <div class="field-group">
+            <label class="field-label">الصفة</label>
+            <input type="text" name="repTitle" id="repTitle" class="field-input" placeholder="صفة الممثل (مالك، مدير، ...)" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">سند الصفة</label>
+            <input type="text" name="repAuthority" id="repAuthority" class="field-input" placeholder="وثيقة إثبات الصفة" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SECTION 4: جدول العينات ─── -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-number">٤</span>
+        <h2>جدول العينات المسحوبة</h2>
+        <button type="button" class="btn btn-add-row no-print" onclick="addSampleRow()">
+          <span>＋</span> إضافة عينة
+        </button>
+      </div>
+      <div class="section-body no-padding">
+        <div class="samples-scroll-wrapper">
+          <table class="samples-table" id="samplesTable">
+            <thead>
+              <tr class="thead-top">
+                <th rowspan="2">#</th>
+                <th rowspan="2">مصدر العينة</th>
+                <th colspan="2">المنتج</th>
+                <th colspan="4">السعة الإجمالية والكمية المتواجدة</th>
+                <th colspan="3">العينات المسحوبة</th>
+                <th rowspan="2">عينة الاستبقاء</th>
+                <th rowspan="2">إيضاحات</th>
+                <th rowspan="2" class="no-print col-action">حذف</th>
+              </tr>
+              <tr class="thead-sub">
+                <th>نوع المنتج</th>
+                <th>طبيعة الاستخدام</th>
+                <th>السعة الإجمالية</th>
+                <th>وسيلة القياس (الإجمالية)</th>
+                <th>الكمية المتواجدة</th>
+                <th>وسيلة القياس (المتواجدة)</th>
+                <th>حجم العبوة</th>
+                <th>منطقة السحب</th>
+                <th>عدد العبوات</th>
+              </tr>
+            </thead>
+            <tbody id="samplesBody">
+              <!-- Rows added dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Totals row -->
+        <div class="samples-footer">
+          <div class="field-group inline-group">
+            <label class="field-label">إجمالي عدد المصدر / المصادر:</label>
+            <input type="number" name="totalSources" id="totalSources" class="field-input short" placeholder="0" min="0" />
+          </div>
+          <div class="field-group inline-group flex-grow">
+            <label class="field-label">تم سحب عينات من المصدر/المصادر رقم:</label>
+            <input type="text" name="sampledSourceNos" id="sampledSourceNos" class="field-input" placeholder="أرقام المصادر المشار إليها في الجدول أعلاه" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SECTION 5: التوقيعات ─── -->
+    <div class="form-section signatures-section">
+      <div class="section-header">
+        <span class="section-number">٥</span>
+        <h2>التوقيعات</h2>
+      </div>
+      <div class="section-body">
+        <div class="signatures-grid">
+
+          <!-- Inspector 1 -->
+          <div class="signature-card">
+            <div class="sig-card-header">المفتش الأول</div>
+            <div class="sig-fields">
+              <div class="field-group">
+                <label class="field-label required">الاسم</label>
+                <input type="text" name="inspector1Name" class="field-input" placeholder="اسم المفتش" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label required">رقم الهوية</label>
+                <input type="text" name="inspector1Id" class="field-input" placeholder="رقم الهوية" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label">التوقيع</label>
+                <div class="sig-box" data-target="inspector1Sign">
+                  <canvas class="sig-canvas" id="inspector1Sign" width="260" height="80"></canvas>
+                  <div class="sig-hint no-print">وقّع هنا</div>
+                  <button type="button" class="sig-clear no-print" onclick="clearSignature('inspector1Sign')">مسح</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inspector 2 -->
+          <div class="signature-card">
+            <div class="sig-card-header">المفتش الثاني</div>
+            <div class="sig-fields">
+              <div class="field-group">
+                <label class="field-label">الاسم</label>
+                <input type="text" name="inspector2Name" class="field-input" placeholder="اسم المفتش" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">رقم الهوية</label>
+                <input type="text" name="inspector2Id" class="field-input" placeholder="رقم الهوية" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">التوقيع</label>
+                <div class="sig-box" data-target="inspector2Sign">
+                  <canvas class="sig-canvas" id="inspector2Sign" width="260" height="80"></canvas>
+                  <div class="sig-hint no-print">وقّع هنا</div>
+                  <button type="button" class="sig-clear no-print" onclick="clearSignature('inspector2Sign')">مسح</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Facility Owner -->
+          <div class="signature-card owner-card">
+            <div class="sig-card-header">صاحب المنشأة أو المسؤول</div>
+            <div class="sig-fields">
+              <div class="field-group">
+                <label class="field-label">الصفة</label>
+                <input type="text" name="ownerTitle" class="field-input" placeholder="الصفة" />
+              </div>
+              <div class="field-group">
+                <label class="field-label required">الاسم</label>
+                <input type="text" name="ownerName" class="field-input" placeholder="الاسم" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label required">رقم الهوية</label>
+                <input type="text" name="ownerId" class="field-input" placeholder="رقم الهوية" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label">التوقيع</label>
+                <div class="sig-box" data-target="ownerSign">
+                  <canvas class="sig-canvas" id="ownerSign" width="260" height="80"></canvas>
+                  <div class="sig-hint no-print">وقّع هنا</div>
+                  <button type="button" class="sig-clear no-print" onclick="clearSignature('ownerSign')">مسح</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── FOOTER ─── -->
+    <div class="doc-footer">
+      <div class="footer-classification">مقيد — Restricted</div>
+      <div class="footer-page">صفحة <span id="pageNum">1</span> من <span id="totalPages">1</span></div>
+      <div class="footer-system">نظام المواد البترولية والبتروكيماوية</div>
+    </div>
+
+  </form>
+</div>
+
+<!-- ══════════════ VALIDATION TOAST ══════════════ -->
+<div id="toastContainer" class="toast-container no-print"></div>
+
+<!-- ══════════════ LOADING OVERLAY ══════════════ -->
+<div id="loadingOverlay" class="loading-overlay hidden no-print">
+  <div class="loading-box">
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="loadingText">جارٍ التصدير…</div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
