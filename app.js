@@ -670,31 +670,31 @@
       <div style="${PREVIEW_SHEET_STYLE}">
         ${buildPreviewHeader(data)}
         ${buildPreviewSection('بيانات الزيارة', buildPreviewGrid([
-          { label: 'اليوم', value: data.visitDay },
-          { label: 'التاريخ', value: formatDateForDisplay(data.visitDate) },
-          { label: 'الوقت', value: formatTimeForDisplay(data.visitTime) },
-          { label: 'المنطقة', value: data.region },
-          { label: 'المدينة', value: data.city },
-          { label: 'الحي', value: data.district },
-          { label: 'الشارع', value: data.street },
-          { label: 'الإحداثيات', value: data.coordinates }
-        ], 4), 0)}
+      { label: 'اليوم', value: data.visitDay },
+      { label: 'التاريخ', value: formatDateForDisplay(data.visitDate) },
+      { label: 'الوقت', value: formatTimeForDisplay(data.visitTime) },
+      { label: 'المنطقة', value: data.region },
+      { label: 'المدينة', value: data.city },
+      { label: 'الحي', value: data.district },
+      { label: 'الشارع', value: data.street },
+      { label: 'الإحداثيات', value: data.coordinates }
+    ], 4), 0)}
 
         ${buildPreviewSection('بيانات المنشأة', buildPreviewGrid([
-          { label: 'اسم المنشأة', value: data.facilityName, span: 2 },
-          { label: 'رقم المنشأة الموحد', value: data.facilityUnifiedNo },
-          { label: 'حالة السجل التجاري', value: data.crStatus },
-          { label: 'نوع المنشأة', html: renderChoiceChips(data.facilityType, ['فرد', 'مؤسسة', 'شركة']), span: 2 },
-          { label: 'نوع الهوية', html: renderChoiceChips(data.idType, ['هوية وطنية', 'إقامة', 'سجل تجاري']), span: 2 }
-        ], 4), 1)}
+      { label: 'اسم المنشأة', value: data.facilityName, span: 2 },
+      { label: 'رقم المنشأة الموحد', value: data.facilityUnifiedNo },
+      { label: 'حالة السجل التجاري', value: data.crStatus },
+      { label: 'نوع المنشأة', html: renderChoiceChips(data.facilityType, ['فرد', 'مؤسسة', 'شركة']), span: 2 },
+      { label: 'نوع الهوية', html: renderChoiceChips(data.idType, ['هوية وطنية', 'إقامة', 'سجل تجاري']), span: 2 }
+    ], 4), 1)}
 
         ${buildPreviewSection('بيانات ممثل المنشأة', buildPreviewGrid([
-          { label: 'الاسم', value: data.repName },
-          { label: 'رقم السجل المدني', value: data.repCivilId },
-          { label: 'رقم الجوال', value: data.repPhone },
-          { label: 'الصفة', value: data.repTitle, span: 2 },
-          { label: 'سند الصفة', value: data.repAuthority, span: 2 }
-        ], 4), 2)}
+      { label: 'الاسم', value: data.repName },
+      { label: 'رقم السجل المدني', value: data.repCivilId },
+      { label: 'رقم الجوال', value: data.repPhone },
+      { label: 'الصفة', value: data.repTitle, span: 2 },
+      { label: 'سند الصفة', value: data.repAuthority, span: 2 }
+    ], 4), 2)}
 
         ${buildPreviewSection('جدول العينات المسحوبة', buildSamplesPreviewTable(data.samples, data), 3)}
 
@@ -1031,7 +1031,7 @@
   }
 
   const WORD_TABLE_COLUMN_COUNT = 29;
-  const WORD_TABLE_COLUMN_WIDTH = 550;
+  const WORD_TABLE_COLUMN_WIDTH = 560;
   const WORD_TABLE_COLUMN_WIDTHS = Array.from({ length: WORD_TABLE_COLUMN_COUNT }, () => WORD_TABLE_COLUMN_WIDTH);
   const WORD_TABLE_WIDTH = WORD_TABLE_COLUMN_COUNT * WORD_TABLE_COLUMN_WIDTH;
   const WORD_TITLE_COLOR = 'FFFFFF';
@@ -1080,7 +1080,7 @@
         font: options.font ?? 'Traditional Arabic'
       })
     ], {
-      alignment: options.alignment ?? d.AlignmentType.RIGHT,
+      alignment: options.alignment ?? d.AlignmentType.LEFT,
       bidirectional: options.bidirectional ?? true,
       after: options.after ?? 0,
       before: options.before ?? 0
@@ -1200,11 +1200,11 @@
     ];
 
     if (extraTitle) {
-      children.push(makeWordParagraph(`الصفة: ${formatDisplayValue(extraTitle)}`, { size: 12, alignment: d.AlignmentType.RIGHT, after: 40 }));
+      children.push(makeWordParagraph(`${formatDisplayValue(extraTitle)} :الصفة`, { size: 12, alignment: d.AlignmentType.RIGHT, after: 40 }));
     }
 
-    children.push(makeWordParagraph(`الاسم: ${formatDisplayValue(name)}`, { size: 12, after: 20 }));
-    children.push(makeWordParagraph(`رقم الهوية: ${formatDisplayValue(idNumber)}`, { size: 12, after: 40 }));
+    children.push(makeWordParagraph(`${formatDisplayValue(name)} :الاسم`, { size: 12, after: 20 }));
+    children.push(makeWordParagraph(`${formatDisplayValue(idNumber)} :رقم الهوية`, { size: 12, after: 40 }));
 
     if (signatureDataUrl) {
       children.push(new d.Paragraph({
@@ -1391,7 +1391,7 @@
       makeWordCell([
         makeWordChoiceParagraph(sample.retention, RETENTION_CHOICES, { alignment: d.AlignmentType.CENTER, size: 14 })
       ], { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 14 }),
-      makeWordTextCell(sample.notes, { columnSpan: 5, fill: WORD_CELL_FILL, alignment: d.AlignmentType.RIGHT, verticalAlign: d.VerticalAlign.TOP, size: 14, color: WORD_TEXT_COLOR })
+      makeWordTextCell(sample.notes, { columnSpan: 5, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.TOP, size: 14, color: WORD_TEXT_COLOR })
     ]);
   }
 
@@ -1400,19 +1400,19 @@
 
     return makeWordTableRow([
       makeWordCell([
-        makeWordParagraph(`إجمالي عدد المصدر / المصادر: ${formatDisplayValue(data.totalSources)} تم سحب عينات من المصدر/المصادر رقم: ${formatDisplayValue(data.sampledSourceNos)} المشار اليه/إليها في الجدول أعلاه`, { size: 18, bold: true, alignment: d.AlignmentType.RIGHT, color: WORD_TEXT_COLOR, after: 14 }),
+        makeWordParagraph(`إجمالي عدد المصدر / المصادر: ${formatDisplayValue(data.totalSources)} وتم سحب عينات من المصدر/المصادر رقم: ${formatDisplayValue(data.sampledSourceNos)} المشار اليه/إليها في الجدول أعلاه`, { size: 18, bold: true, alignment: d.AlignmentType.LEFT, color: WORD_TEXT_COLOR, after: 14 }),
       ], { columnSpan: WORD_TABLE_COLUMN_COUNT, fill: WORD_CELL_FILL, alignment: d.AlignmentType.RIGHT, verticalAlign: d.VerticalAlign.TOP })
     ]);
   }
 
   function buildWordSignatureRows(data) {
     const d = window.docx;
-
+    console.log(data);
     return [
       makeWordTableRow([
-        makeWordTextCell('المفتشين', { columnSpan: 16, fill: WORD_SECTION_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 18, color: 'FFFFFF' }),
-        makeWordBlankCell(3, WORD_SECTION_FILL),
-        makeWordTextCell('صاحب المنشأة أو المسؤول', { columnSpan: 10, fill: WORD_SECTION_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 18, color: 'FFFFFF' })
+        makeWordTextCell('المفتشين', { columnSpan: 18, fill: WORD_SECTION_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 18, color: 'FFFFFF' }),
+        // makeWordBlankCell(3, WORD_SECTION_FILL),
+        makeWordTextCell('صاحب المنشأة أو المسؤول', { columnSpan: 11, fill: WORD_SECTION_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 18, color: 'FFFFFF' })
       ]),
       makeWordTableRow([
         makeWordCell(buildWordSignatureBlock('المفتش الأول', data.inspector1Name, data.inspector1Id, data.signatures.inspector1), { columnSpan: 9, fill: WORD_CELL_FILL, verticalAlign: d.VerticalAlign.TOP }),
@@ -1430,22 +1430,27 @@
     ];
 
     if (extraTitle) {
-      children.push(makeWordParagraph(`الصفة: ${formatDisplayValue(extraTitle)}`, { size: 14, alignment: d.AlignmentType.RIGHT, color: WORD_MUTED_COLOR, after: 8 }));
+      children.push(makeWordParagraph(`${formatDisplayValue(extraTitle)} :الصفة`, { size: 18, alignment: d.AlignmentType.LEFT, color: WORD_MUTED_COLOR, after: 8 }));
     }
 
-    children.push(makeWordParagraph(`الاسم: ${formatDisplayValue(name)}`, { size: 14, alignment: d.AlignmentType.RIGHT, color: WORD_TEXT_COLOR, after: 6 }));
-    children.push(makeWordParagraph(`رقم الهوية: ${formatDisplayValue(idNumber)}`, { size: 14, alignment: d.AlignmentType.RIGHT, color: WORD_TEXT_COLOR, after: 10 }));
+    children.push(makeWordParagraph(`${formatDisplayValue(name)} :الاسم`, { size: 18, alignment: d.AlignmentType.LEFT, color: WORD_TEXT_COLOR, after: 6 }));
+    children.push(makeWordParagraph(`${formatDisplayValue(idNumber)} :رقم الهوية`, { size: 18, alignment: d.AlignmentType.LEFT, color: WORD_TEXT_COLOR, after: 10 }));
     children.push(makeWordParagraph('التوقيع', { size: 12, alignment: d.AlignmentType.CENTER, color: WORD_MUTED_COLOR, after: 6 }));
 
     if (signatureDataUrl) {
       children.push(new d.Paragraph({
         alignment: d.AlignmentType.CENTER,
+        verticalAlign: d.VerticalAlign.BOTTOM,
         bidirectional: true,
         spacing: { after: 0, before: 0 },
+        shading: {
+          fill: "FFFFFF", // لون أبيض
+          type: d.ShadingType.SOLID,
+        },
         children: [
           new d.ImageRun({
             data: signatureDataUrl,
-            transformation: { width: 120, height: 42 }
+            transformation: { width: 240, height: 84 },
           })
         ]
       }));
@@ -1563,14 +1568,14 @@
     const children = Array.isArray(content)
       ? content
       : [makeWordParagraph(content, {
-          size: options.size ?? 18,
-          bold: Boolean(options.bold),
-          color: options.color ?? WORD_TEXT_COLOR,
-          alignment: options.alignment ?? d.AlignmentType.RIGHT,
-          after: options.after ?? 0,
-          before: options.before ?? 0,
-          font: options.font
-        })];
+        size: options.size ?? 18,
+        bold: Boolean(options.bold),
+        color: options.color ?? WORD_TEXT_COLOR,
+        alignment: options.alignment ?? d.AlignmentType.RIGHT,
+        after: options.after ?? 0,
+        before: options.before ?? 0,
+        font: options.font
+      })];
 
     return new d.TableCell({
       columnSpan: options.columnSpan ?? 1,
@@ -1621,13 +1626,15 @@
       runs.push(makeWordRun(active ? '☑ ' : '☐ ', {
         font: 'Segoe UI Symbol',
         size: textSize,
-        color: active ? WORD_TITLE_COLOR : WORD_MUTED_COLOR
+        // color: active ? WORD_TITLE_COLOR : WORD_MUTED_COLOR
+        color: WORD_MUTED_COLOR
       }));
 
       runs.push(makeWordRun(choice, {
         size: textSize,
         bold: active,
-        color: active ? WORD_TITLE_COLOR : WORD_TEXT_COLOR
+        // color: active ? WORD_TITLE_COLOR : WORD_TEXT_COLOR
+        color: WORD_TEXT_COLOR
       }));
     });
 
