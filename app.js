@@ -1236,6 +1236,7 @@
 
   function buildWordHeaderRows(data) {
     const d = window.docx;
+    const referenceDigits = buildWordReferenceDigits(data.refNumber);
 
     return [
       makeWordTableRow([
@@ -1250,23 +1251,36 @@
       ]),
       makeWordTableRow([
         makeWordTextCell('الرقم المرجعي:', {
-          columnSpan: 4,
+          columnSpan: 3,
           fill: WORD_SECTION_FILL,
           alignment: d.AlignmentType.CENTER,
           bold: true,
-          size: 18,
+          size: 32,
           color: 'FFFFFF'
         }),
-        makeWordTextCell(data.refNumber, {
-          columnSpan: 25,
-          fill: WORD_CELL_FILL,
-          alignment: d.AlignmentType.CENTER,
-          bold: true,
-          size: 18,
-          color: WORD_TEXT_COLOR
-        }),
+        ...buildWordReferenceDigitCells(referenceDigits),
       ])
     ];
+  }
+
+  function buildWordReferenceDigits(value) {
+    const digitsOnly = String(value ?? '').replace(/\D/g, '').slice(0, 13);
+
+    return Array.from({ length: 13 }, (_, index) => digitsOnly[index] || '');
+  }
+
+  function buildWordReferenceDigitCells(digits) {
+    const d = window.docx;
+    const spans = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2];
+
+    return spans.map((span, index) => makeWordTextCell(index < digits.length ? digits[index] : '', {
+      columnSpan: span,
+      fill: WORD_CELL_FILL,
+      alignment: d.AlignmentType.CENTER,
+      bold: true,
+      size: 32,
+      color: WORD_TEXT_COLOR
+    }));
   }
 
   function buildWordVisitRows(data) {
