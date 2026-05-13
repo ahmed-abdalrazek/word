@@ -8,6 +8,50 @@
   const SAMPLE_AREAS = ['فوهة التعبئة', 'الخزان', 'الخط الناقل', 'صهريج النقل', 'أخرى'];
   const RETENTION_CHOICES = ['نعم', 'لا'];
 
+  const DEMO_FORM_DATA = {
+    refNumber: '1234567890123',
+    visitDate: '2026-05-13',
+    visitTime: '10:30',
+    region: 'الشرقية',
+    city: 'الدمام',
+    district: 'حي الشاطئ',
+    street: 'شارع الملك عبدالعزيز',
+    coordinates: '26.4285, 50.0888',
+    facilityName: 'شركة الاختبار الوطنية',
+    facilityUnifiedNo: '1234567890',
+    crStatus: 'سارٍ',
+    facilityType: 'شركة',
+    idType: 'هوية وطنية',
+    repName: 'أحمد محمد',
+    repCivilId: '1020304050',
+    repPhone: '0500000000',
+    repTitle: 'مدير التشغيل',
+    repAuthority: 'تفويض داخلي',
+    totalSources: '1',
+    sampledSourceNos: '1',
+    ownerTitle: 'صاحب المنشأة',
+    ownerName: 'سلمان علي',
+    ownerId: '1098765432',
+    inspector1Name: 'خالد عبدالله',
+    inspector1Id: '1002003004',
+    inspector2Name: 'ناصر حسن',
+    inspector2Id: '1002003005',
+    sample: {
+      source: 'خزان 1',
+      productType: 'بنزين 95',
+      usageType: 'تجاري',
+      totalCapacity: '25000',
+      totalMethod: 'عداد',
+      presentQuantity: '18200',
+      presentMethod: 'مسطرة',
+      packSize: '20 لتر',
+      sampleArea: 'فوهة التعبئة',
+      containerCount: '3',
+      retention: 'نعم',
+      notes: 'بيانات تجريبية'
+    }
+  };
+
   const ARABIC_INDICATORS = ['١', '٢', '٣', '٤', '٥'];
 
   const PREVIEW_SHEET_STYLE = [
@@ -104,6 +148,7 @@
     initializeRequiredGroups();
     applyCurrentDateTimeDefaults();
     renderInitialSampleRow();
+    applyDemoData();
     initializeSignaturePads();
     bindEvents();
     syncFooterCounters();
@@ -129,6 +174,7 @@
   function attachGlobals() {
     window.addSampleRow = addSampleRow;
     window.clearSignature = clearSignature;
+    window.fillDemoData = applyDemoData;
     window.previewForm = openPreview;
     window.closePreview = closePreview;
     window.exportPDF = exportPDF;
@@ -220,6 +266,72 @@
     }
 
     syncVisitDayFromDate();
+  }
+
+  function applyDemoData() {
+    if (!els.form) {
+      return;
+    }
+
+    const demo = DEMO_FORM_DATA;
+
+    setFormValue('refNumber', demo.refNumber);
+    setFormValue('visitDate', demo.visitDate);
+    setFormValue('visitTime', demo.visitTime);
+    setFormValue('region', demo.region);
+    setFormValue('city', demo.city);
+    setFormValue('district', demo.district);
+    setFormValue('street', demo.street);
+    setFormValue('coordinates', demo.coordinates);
+    setFormValue('facilityName', demo.facilityName);
+    setFormValue('facilityUnifiedNo', demo.facilityUnifiedNo);
+    setFormValue('crStatus', demo.crStatus);
+    setRadioValue('facilityType', demo.facilityType);
+    setRadioValue('idType', demo.idType);
+    setFormValue('repName', demo.repName);
+    setFormValue('repCivilId', demo.repCivilId);
+    setFormValue('repPhone', demo.repPhone);
+    setFormValue('repTitle', demo.repTitle);
+    setFormValue('repAuthority', demo.repAuthority);
+    setFormValue('sampledSourceNos', demo.sampledSourceNos);
+    setFormValue('ownerTitle', demo.ownerTitle);
+    setFormValue('ownerName', demo.ownerName);
+    setFormValue('ownerId', demo.ownerId);
+    setFormValue('inspector1Name', demo.inspector1Name);
+    setFormValue('inspector1Id', demo.inspector1Id);
+    setFormValue('inspector2Name', demo.inspector2Name);
+    setFormValue('inspector2Id', demo.inspector2Id);
+
+    if (els.samplesBody) {
+      els.samplesBody.innerHTML = '';
+      state.sampleIdCounter = 0;
+      addSampleRow(demo.sample);
+    }
+
+    syncVisitDayFromDate();
+    syncFooterCounters();
+  }
+
+  function setFormValue(id, value) {
+    const control = document.getElementById(id);
+    if (!control) {
+      return;
+    }
+
+    control.value = value;
+    control.dispatchEvent(new Event('input', { bubbles: true }));
+    control.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function setRadioValue(name, value) {
+    const control = els.form.querySelector(`input[name="${name}"][value="${value}"]`);
+    if (!control) {
+      return;
+    }
+
+    control.checked = true;
+    control.dispatchEvent(new Event('input', { bubbles: true }));
+    control.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   function refreshAutoDateLabel() {
@@ -1394,17 +1506,15 @@
       makeWordTextCell(sample.index, { columnSpan: 1, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 16, color: WORD_TEXT_COLOR }),
       makeWordTextCell(sample.source, { columnSpan: 3, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
       makeWordTextCell(sample.productType, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordTextCell(sample.usageType, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
+      makeWordChoiceListCell(sample.usageType, USAGE_TYPES, { columnSpan: 2 }),
       makeWordTextCell(sample.totalCapacity, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordTextCell(sample.totalMethod, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
+      makeWordChoiceListCell(sample.totalMethod, MEASUREMENT_METHODS, { columnSpan: 2 }),
       makeWordTextCell(sample.presentQuantity, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordTextCell(sample.presentMethod, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
+      makeWordChoiceListCell(sample.presentMethod, MEASUREMENT_METHODS, { columnSpan: 2 }),
       makeWordTextCell(sample.packSize, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
       makeWordTextCell(sample.sampleArea, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
       makeWordTextCell(sample.containerCount, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordCell([
-        makeWordChoiceParagraph(sample.retention, RETENTION_CHOICES, { alignment: d.AlignmentType.CENTER, size: 14 })
-      ], { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 14 }),
+      makeWordChoiceListCell(sample.retention, RETENTION_CHOICES, { columnSpan: 2 }),
       makeWordTextCell(sample.notes, { columnSpan: 5, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.TOP, size: 14, color: WORD_TEXT_COLOR })
     ]);
   }
@@ -1637,7 +1747,7 @@
         runs.push(makeWordRun('   ', { size: textSize }));
       }
 
-      runs.push(makeWordRun(active ? '☑ ' : '☐ ', {
+      runs.push(makeWordRun(active ? '☑ ' : '☒ ', {
         font: 'Segoe UI Symbol',
         size: textSize,
         // color: active ? WORD_TITLE_COLOR : WORD_MUTED_COLOR
@@ -1657,6 +1767,42 @@
       bidirectional: options.bidirectional ?? true,
       after: options.after ?? 0,
       before: options.before ?? 0
+    });
+  }
+
+  function makeWordChoiceListCell(selectedValue, choices, options = {}) {
+    const d = window.docx;
+    const selected = String(selectedValue ?? '');
+    const paragraphs = choices.map(choice => {
+      const isActive = choice === selected;
+      const runs = [];
+
+      runs.push(makeWordRun(isActive ? '☑ ' : '☒ ', {
+        font: 'Segoe UI Symbol',
+        size: options.markSize ?? 16,
+        bold: isActive,
+        color: WORD_TEXT_COLOR
+      }));
+
+      runs.push(makeWordRun(choice, {
+        size: options.size ?? 16,
+        color: WORD_TEXT_COLOR,
+        font: options.font ?? 'Traditional Arabic'
+      }));
+
+      return makeWordParagraphFromRuns(runs, {
+        alignment: options.alignment ?? d.AlignmentType.RIGHT,
+        bidirectional: options.bidirectional ?? true,
+        after: 0,
+        before: 0
+      });
+    });
+
+    return makeWordCell(paragraphs, {
+      columnSpan: options.columnSpan ?? 1,
+      fill: options.fill ?? WORD_CELL_FILL,
+      alignment: options.alignment ?? d.AlignmentType.RIGHT,
+      verticalAlign: options.verticalAlign ?? d.VerticalAlign.TOP
     });
   }
 
