@@ -6,7 +6,7 @@
   const USAGE_TYPES = ['تجاري', 'صناعي', 'تشغيلي', 'خدمي', 'أخرى'];
   const MEASUREMENT_METHODS = ['عداد', 'مسطرة', 'قراءة نظامية', 'تقديري', 'أخرى'];
   const SAMPLE_AREAS = ['فوهة التعبئة', 'الخزان', 'الخط الناقل', 'صهريج النقل', 'أخرى'];
-  const RETENTION_CHOICES = ['نعم', 'لا'];
+  const PACK_SIZE_CHOICES = ['1 لتر', '250 مل', '500 مل', '1 جالون', '500 جرام'];
 
   const DEMO_FORM_DATA = {
     refNumber: '1234567890123',
@@ -44,10 +44,13 @@
       totalMethod: 'عداد',
       presentQuantity: '18200',
       presentMethod: 'مسطرة',
-      packSize: '20 لتر',
+      packSize: '1 لتر',
       sampleArea: 'فوهة التعبئة',
       containerCount: '3',
-      retention: 'نعم',
+      retentionSizeChoice: '1 لتر',
+      retentionOtherSize: '',
+      retentionSize: '1 لتر',
+      retentionCount: '1',
       notes: 'بيانات تجريبية'
     }
   };
@@ -125,6 +128,12 @@
     'line-height:1.4',
     'word-break:break-word'
   ].join(';');
+  const SAMPLE_EMPTY_TD_STYLE = [
+    SAMPLE_TD_STYLE,
+    'background:repeating-linear-gradient(-45deg,#f3f4f6,#f3f4f6 10px,#e5e7eb 10px,#e5e7eb 20px)',
+    'color:#6b7280'
+  ].join(';');
+  const EXPORT_MIN_SAMPLE_ROWS = 5;
 
   const state = {
     sampleIdCounter: 0,
@@ -400,6 +409,8 @@
     const rowId = `sample-${++state.sampleIdCounter}`;
     const row = document.createElement('tr');
     row.dataset.rowId = rowId;
+    const selectedRetentionSize = prefill.retentionSizeChoice || (prefill.retentionSize && prefill.retentionSize !== '1 لتر' ? 'أخرى' : prefill.retentionSize) || '';
+    const retentionOtherSize = prefill.retentionOtherSize || (selectedRetentionSize === 'أخرى' ? (prefill.retentionSize || '') : '');
 
     row.innerHTML = `
       <td><span class="row-num">1</span></td>
@@ -414,9 +425,19 @@
       <td>${buildSelectHtml('sampleArea', SAMPLE_AREAS, prefill.sampleArea, true, 'منطقة السحب')}</td>
       <td><input type="number" data-field="containerCount" min="0" step="1" placeholder="0" required value="${escapeHtml(prefill.containerCount || '')}" /></td>
       <td>
-        <div class="td-checkboxes">
-          ${buildRadioChoice(rowId, 'retention', 'نعم', prefill.retention === 'نعم', true)}
-          ${buildRadioChoice(rowId, 'retention', 'لا', prefill.retention === 'لا', false)}
+        <div class="retention-block">
+          <div>حجم العبوات:</div>
+          ${buildRadioChoice(rowId, 'retentionSize', '1 لتر', selectedRetentionSize === '1 لتر', false)}
+          <div class="ret-row">
+            ${buildRadioChoice(rowId, 'retentionSize', 'أخرى', selectedRetentionSize === 'أخرى', false)}
+            <input type="text" data-field="retentionOtherSize" placeholder="أخرى" value="${escapeHtml(retentionOtherSize)}" />
+          </div>
+          <div>عدد العبوات:</div>
+          <div class="ret-row">
+            <span>(</span>
+            <input type="number" data-field="retentionCount" min="0" step="1" placeholder="0" value="${escapeHtml(prefill.retentionCount || '')}" />
+            <span>) عبوة</span>
+          </div>
         </div>
       </td>
       <td><textarea data-field="notes" rows="2" placeholder="إيضاحات">${escapeHtml(prefill.notes || '')}</textarea></td>
@@ -424,11 +445,6 @@
         <button type="button" class="btn-danger" data-action="remove-sample-row" aria-label="حذف صف العينة">✕</button>
       </td>
     `;
-
-    const firstRetention = row.querySelector(`input[name="${rowId}-retention"]`);
-    if (firstRetention) {
-      firstRetention.required = true;
-    }
 
     return row;
   }
@@ -665,7 +681,13 @@
         packSize: rowFieldValue(row, 'packSize'),
         sampleArea: rowFieldValue(row, 'sampleArea'),
         containerCount: rowFieldValue(row, 'containerCount'),
-        retention: rowCheckedValue(row, `${row.dataset.rowId}-retention`),
+        retentionSizeChoice: rowCheckedValue(row, `${row.dataset.rowId}-retentionSize`),
+        retentionOtherSize: rowFieldValue(row, 'retentionOtherSize'),
+        retentionSize: resolveRetentionSizeValue(
+          rowCheckedValue(row, `${row.dataset.rowId}-retentionSize`),
+          rowFieldValue(row, 'retentionOtherSize')
+        ),
+        retentionCount: rowFieldValue(row, 'retentionCount'),
         notes: rowFieldValue(row, 'notes')
       })),
       signatures: {
@@ -685,6 +707,18 @@
   function rowCheckedValue(row, name) {
     const checked = row.querySelector(`input[name="${name}"]:checked`);
     return checked ? checked.value : '';
+  }
+
+  function resolveRetentionSizeValue(choice, otherValue) {
+    if (choice === '1 لتر') {
+      return '1 لتر';
+    }
+
+    if (choice === 'أخرى') {
+      return String(otherValue || '').trim();
+    }
+
+    return '';
   }
 
   function valueById(id) {
@@ -888,7 +922,119 @@
     return `<span style="${CHIP_BASE_STYLE(active)}"><span style="font-size:11px;line-height:1;">${active ? '☑' : '☐'}</span>${escapeHtml(label)}</span>`;
   }
 
+  function resolveOtherOptionValue(selectedValue, options) {
+    const normalizedValue = String(selectedValue || '').trim();
+    return normalizedValue && !options.includes(normalizedValue) ? normalizedValue : '';
+  }
+
+  function buildPreviewSampleText(value, placeholderCell = false, options = {}) {
+    const text = String(value ?? '').trim();
+    const lines = options.lines ?? 1;
+    const alignment = options.alignment ?? 'center';
+
+    if (text) {
+      return `<div style="text-align:${alignment};white-space:pre-wrap;">${escapeHtml(text)}</div>`;
+    }
+
+    if (!placeholderCell) {
+      return '&nbsp;';
+    }
+
+    return `
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        ${Array.from({ length: lines }, () => '<div style="height:1.2em;border-bottom:1px dotted #98a2b3;"></div>').join('')}
+      </div>
+    `;
+  }
+
+  function buildPreviewChoiceList(selectedValue, options, config = {}) {
+    const selected = String(selectedValue || '').trim();
+    const includeOther = Boolean(config.includeOther);
+    const otherLabel = config.otherLabel || 'أخرى';
+    const otherValue = config.otherValue || resolveOtherOptionValue(selected, options);
+    const otherSelected = includeOther && Boolean(otherValue);
+
+    const items = options.map(option => `
+      <div style="display:flex;align-items:flex-start;gap:4px;justify-content:flex-end;">
+        <span>${option === selected ? '☑' : '☐'}</span>
+        <span>${escapeHtml(option)}</span>
+      </div>
+    `);
+
+    if (includeOther) {
+      items.push(`
+        <div style="display:flex;align-items:flex-start;gap:4px;justify-content:flex-end;">
+          <span>${otherSelected ? '☑' : '☐'}</span>
+          <span>${escapeHtml(otherLabel)} ${escapeHtml(otherValue || '...............')}</span>
+        </div>
+      `);
+    }
+
+    return `
+      <div style="display:flex;flex-direction:column;gap:2px;line-height:1.45;text-align:right;">
+        ${items.join('')}
+      </div>
+    `;
+  }
+
+  function buildPreviewRetentionCell(sample) {
+    const selectedChoice = sample.retentionSizeChoice || '';
+    const selectedOther = selectedChoice === 'أخرى';
+    const otherValue = selectedOther ? (sample.retentionOtherSize || sample.retentionSize || '') : '';
+    const countValue = String(sample.retentionCount || '').trim();
+
+    return `
+      <div style="display:flex;flex-direction:column;gap:2px;line-height:1.45;text-align:right;">
+        <div>حجم العبوات:</div>
+        <div> ${selectedChoice === '1 لتر' ? '☑' : '☐'} 1 لتر</div>
+        <div> ${selectedOther ? '☑' : '☐'} أخرى ${escapeHtml(otherValue || '...............')}</div>
+        <div>عدد العبوات:</div>
+        <div>( ${escapeHtml(countValue || ' ')} ) عبوة</div>
+      </div>
+    `;
+  }
+
+  function normalizeSamplesForExport(samples, minimumRows = EXPORT_MIN_SAMPLE_ROWS) {
+    const normalized = Array.isArray(samples)
+      ? samples.map((sample, index) => ({
+        ...sample,
+        index: index + 1,
+        isPlaceholder: Boolean(sample?.isPlaceholder)
+      }))
+      : [];
+
+    while (normalized.length < minimumRows) {
+      normalized.push(createEmptyExportSample(normalized.length + 1));
+    }
+
+    return normalized;
+  }
+
+  function createEmptyExportSample(index) {
+    return {
+      index,
+      rowId: `export-empty-${index}`,
+      source: '',
+      productType: '',
+      usageType: '',
+      totalCapacity: '',
+      totalMethod: '',
+      presentQuantity: '',
+      presentMethod: '',
+      packSize: '',
+      sampleArea: '',
+      containerCount: '',
+      retentionSizeChoice: '',
+      retentionOtherSize: '',
+      retentionSize: '',
+      retentionCount: '',
+      notes: '',
+      isPlaceholder: true
+    };
+  }
+
   function buildSamplesPreviewTable(samples, data) {
+    const previewSamples = normalizeSamplesForExport(samples);
     const columns = [
       { key: 'index', label: '#' },
       { key: 'source', label: 'مصدر العينة' },
@@ -929,23 +1075,30 @@
             </tr>
           </thead>
           <tbody>
-            ${samples.map(sample => `
+            ${previewSamples.map(sample => {
+      const cellStyle = sample.isPlaceholder ? SAMPLE_EMPTY_TD_STYLE : SAMPLE_TD_STYLE;
+      const indexStyle = `${cellStyle};font-weight:700;color:${sample.isPlaceholder ? '#6b7280' : '#1a3a5c'};`;
+      const notesStyle = `${cellStyle};text-align:right;white-space:pre-wrap;`;
+      const basePlaceholder = Boolean(sample.isPlaceholder);
+
+      return `
               <tr style="break-inside:avoid;page-break-inside:avoid;">
-                <td style="${SAMPLE_TD_STYLE};font-weight:700;color:#1a3a5c;">${sample.index}</td>
-                <td style="${SAMPLE_TD_STYLE};">${buildPreviewCell(sample.source)}</td>
-                <td style="${SAMPLE_TD_STYLE};">${buildPreviewCell(sample.productType)}</td>
-                <td style="${SAMPLE_TD_STYLE};">${buildPreviewCell(sample.usageType)}</td>
-                <td style="${SAMPLE_TD_STYLE};">${buildPreviewCell(sample.totalCapacity)}</td>
-                <td style="${SAMPLE_TD_STYLE};">${buildPreviewCell(sample.totalMethod)}</td>
-                <td style="${SAMPLE_TD_STYLE};">${buildPreviewCell(sample.presentQuantity)}</td>
-                <td style="${SAMPLE_TD_STYLE};">${buildPreviewCell(sample.presentMethod)}</td>
-                <td style="${SAMPLE_TD_STYLE};">${buildPreviewCell(sample.packSize)}</td>
-                <td style="${SAMPLE_TD_STYLE};">${buildPreviewCell(sample.sampleArea)}</td>
-                <td style="${SAMPLE_TD_STYLE};">${buildPreviewCell(sample.containerCount)}</td>
-                <td style="${SAMPLE_TD_STYLE};">${buildPreviewCell(sample.retention, true)}</td>
-                <td style="${SAMPLE_TD_STYLE};text-align:right;white-space:pre-wrap;">${buildPreviewCell(sample.notes)}</td>
+                <td style="${indexStyle}">${sample.index}</td>
+                <td style="${cellStyle};">${buildPreviewSampleText(sample.source, basePlaceholder)}</td>
+                <td style="${cellStyle};">${buildPreviewChoiceList(sample.productType, PRODUCT_TYPES)}</td>
+                <td style="${cellStyle};">${buildPreviewChoiceList(sample.usageType, USAGE_TYPES)}</td>
+                <td style="${cellStyle};">${buildPreviewSampleText(sample.totalCapacity, basePlaceholder)}</td>
+                <td style="${cellStyle};">${buildPreviewChoiceList(sample.totalMethod, MEASUREMENT_METHODS)}</td>
+                <td style="${cellStyle};">${buildPreviewSampleText(sample.presentQuantity, basePlaceholder)}</td>
+                <td style="${cellStyle};">${buildPreviewChoiceList(sample.presentMethod, MEASUREMENT_METHODS)}</td>
+                <td style="${cellStyle};">${buildPreviewChoiceList(sample.packSize, PACK_SIZE_CHOICES, { includeOther: true })}</td>
+                <td style="${cellStyle};">${buildPreviewSampleText(sample.sampleArea, basePlaceholder)}</td>
+                <td style="${cellStyle};">${buildPreviewSampleText(sample.containerCount, basePlaceholder)}</td>
+                <td style="${cellStyle};">${buildPreviewRetentionCell(sample)}</td>
+                <td style="${notesStyle}">${buildPreviewSampleText(sample.notes, basePlaceholder, { alignment: 'right', lines: 3 })}</td>
               </tr>
-            `).join('')}
+            `;
+    }).join('')}
           </tbody>
         </table>
       </div>
@@ -963,10 +1116,9 @@
     `;
   }
 
-  function buildPreviewCell(value, retentionCell = false) {
-    if (retentionCell) {
-      const selected = value || '';
-      return `<div style="${CHIP_WRAP_STYLE};justify-content:center;">${RETENTION_CHOICES.map(choice => renderChoiceChip(choice, choice === selected)).join('')}</div>`;
+  function buildPreviewCell(value, placeholderCell = false) {
+    if (placeholderCell) {
+      return buildPreviewSampleText('', true);
     }
 
     return escapeHtml(formatDisplayValue(value));
@@ -994,7 +1146,10 @@
           ${extraTitle ? `<div style="${FIELD_BOX_STYLE};background:#eef4fa;"><div style="${FIELD_LABEL_STYLE};">الصفة</div><div style="${FIELD_VALUE_STYLE};">${buildPreviewCell(extraTitle)}</div></div>` : ''}
           <div style="${FIELD_BOX_STYLE};"><div style="${FIELD_LABEL_STYLE};">الاسم</div><div style="${FIELD_VALUE_STYLE};">${buildPreviewCell(name)}</div></div>
           <div style="${FIELD_BOX_STYLE};"><div style="${FIELD_LABEL_STYLE};">رقم الهوية</div><div style="${FIELD_VALUE_STYLE};">${buildPreviewCell(idNumber)}</div></div>
-          <div style="padding:10px;border:1px dashed #d0d7df;border-radius:10px;background:#fff;min-height:84px;display:flex;align-items:center;justify-content:center;">${signatureHtml}</div>
+          <div style="${FIELD_BOX_STYLE};background:#ffffff;">
+            <div style="${FIELD_LABEL_STYLE};">التوقيع</div>
+            <div style="padding:10px;border:1px dashed #d0d7df;border-radius:10px;background:#fff;min-height:84px;display:flex;align-items:center;justify-content:center;">${signatureHtml}</div>
+          </div>
         </div>
       </article>
     `;
@@ -1149,6 +1304,7 @@
   const WORD_TITLE_COLOR = 'FFFFFF';
   const WORD_TEXT_COLOR = '1A2332';
   const WORD_MUTED_COLOR = '667281';
+  const WORD_PLACEHOLDER_FILL = 'F3F4F6';
   const WORD_SECTION_FILL = '2E653E';
   const WORD_HEADER_FILL = WORD_SECTION_FILL;
   const WORD_ROW_FILL = 'FFFFFF';
@@ -1239,14 +1395,14 @@
   function makeWordLabelCell(text) {
     const d = window.docx;
     return new d.TableCell({
-      children: [makeWordParagraph(text, { size: 16, bold: true, after: 0 })]
+      children: [makeWordParagraph(text, { size: 21, bold: true, after: 0 })]
     });
   }
 
   function makeWordValueCell(text) {
     const d = window.docx;
     return new d.TableCell({
-      children: [makeWordParagraph(formatDisplayValue(text), { size: 16, after: 0 })]
+      children: [makeWordParagraph(formatDisplayValue(text), { size: 21, after: 0 })]
     });
   }
 
@@ -1256,7 +1412,7 @@
 
     const rows = [
       new d.TableRow({
-        children: headerLabels.map(label => new d.TableCell({ children: [makeWordParagraph(label, { bold: true, size: 14, alignment: d.AlignmentType.CENTER, after: 0 })] }))
+        children: headerLabels.map(label => new d.TableCell({ children: [makeWordParagraph(label, { bold: true, size: 6, alignment: d.AlignmentType.CENTER, after: 0 })] }))
       })
     ];
 
@@ -1274,7 +1430,7 @@
           makeWordCenteredCell(sample.packSize),
           makeWordCenteredCell(sample.sampleArea),
           makeWordCenteredCell(sample.containerCount),
-          makeWordCenteredCell(sample.retention),
+          makeWordCenteredCell(sample.retentionSize || sample.retentionCount || ''),
           makeWordCenteredCell(sample.notes)
         ]
       }));
@@ -1308,7 +1464,7 @@
   function buildWordSignatureCell(title, name, idNumber, signatureDataUrl, extraTitle) {
     const d = window.docx;
     const children = [
-      makeWordParagraph(title, { size: 14, bold: true, alignment: d.AlignmentType.CENTER, after: 40 })
+      makeWordParagraph(title, { size: 20, bold: true, alignment: d.AlignmentType.CENTER, after: 40 })
     ];
 
     if (extraTitle) {
@@ -1329,7 +1485,7 @@
         ]
       }));
     } else {
-      children.push(makeWordParagraph('____________________', { size: 14, alignment: d.AlignmentType.CENTER, after: 0 }));
+      children.push(makeWordParagraph('____________________', { size: 20, alignment: d.AlignmentType.CENTER, after: 0 }));
     }
 
     return new d.TableCell({ children });
@@ -1444,10 +1600,12 @@
   }
 
   function buildWordSamplesRows(samples, data) {
+    const exportSamples = normalizeSamplesForExport(samples);
+
     return [
       buildWordSectionBandRow('جدول العينات المسحوبة'),
       ...buildWordSampleHeaderRows(),
-      ...samples.map(buildWordSampleDataRow),
+      ...exportSamples.map(buildWordSampleDataRow),
       buildWordSampleSummaryRow(data)
     ];
   }
@@ -1457,43 +1615,43 @@
 
     return [
       makeWordTableRow([
-        makeWordTextCell('#', { columnSpan: 1, rowSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 16, color: 'FFFFFF' }),
-        makeWordTextCell('مصدر العينة', { columnSpan: 3, rowSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 16, color: 'FFFFFF' }),
-        makeWordTextCell('المنتج', { columnSpan: 4, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 16, color: 'FFFFFF' }),
-        makeWordTextCell('السعة الإجمالية والكمية المتواجدة', { columnSpan: 8, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 16, color: 'FFFFFF' }),
-        makeWordTextCell('العينات المسحوبة', { columnSpan: 6, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 16, color: 'FFFFFF' }),
-        makeWordTextCell('عينة الاستبقاء', { columnSpan: 2, rowSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 16, color: 'FFFFFF' }),
-        makeWordTextCell('إيضاحات', { columnSpan: 5, rowSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 16, color: 'FFFFFF' })
+        makeWordTextCell('#', { columnSpan: 1, rowSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 21, color: 'FFFFFF' }),
+        makeWordTextCell('مصدر العينة', { columnSpan: 3, rowSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 21, color: 'FFFFFF' }),
+        makeWordTextCell('المنتج', { columnSpan: 4, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 21, color: 'FFFFFF' }),
+        makeWordTextCell('السعة الإجمالية والكمية المتواجدة', { columnSpan: 8, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 21, color: 'FFFFFF' }),
+        makeWordTextCell('العينات المسحوبة', { columnSpan: 6, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 21, color: 'FFFFFF' }),
+        makeWordTextCell('عينة الاستبقاء', { columnSpan: 2, rowSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 21, color: 'FFFFFF' }),
+        makeWordTextCell('إيضاحات', { columnSpan: 5, rowSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 21, color: 'FFFFFF' })
       ], { tableHeader: true }),
       makeWordTableRow([
         makeWordCell([
-          makeWordParagraph('نوع المنتج', { size: 14, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
+          makeWordParagraph('نوع المنتج', { size: 20, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
         ], { columnSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.CENTER }),
         makeWordCell([
-          makeWordParagraph('طبيعة الاستخدام', { size: 14, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
+          makeWordParagraph('طبيعة الاستخدام', { size: 20, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
         ], { columnSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.CENTER }),
         makeWordCell([
-          makeWordParagraph('السعة الإجمالية', { size: 14, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
+          makeWordParagraph('السعة الإجمالية', { size: 20, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
         ], { columnSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.CENTER }),
         makeWordCell([
-          makeWordParagraph('وسيلة القياس', { size: 14, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
-          makeWordParagraph('(الإجمالية)', { size: 14, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' })
+          makeWordParagraph('وسيلة القياس', { size: 20, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
+          makeWordParagraph('(الإجمالية)', { size: 20, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' })
         ], { columnSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.CENTER }),
         makeWordCell([
-          makeWordParagraph('الكمية المتواجدة', { size: 14, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
+          makeWordParagraph('الكمية المتواجدة', { size: 20, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
         ], { columnSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.CENTER }),
         makeWordCell([
-          makeWordParagraph('وسيلة القياس', { size: 14, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
-          makeWordParagraph('(المتواجدة)', { size: 14, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' })
+          makeWordParagraph('وسيلة القياس', { size: 20, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
+          makeWordParagraph('(المتواجدة)', { size: 20, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' })
         ], { columnSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.CENTER }),
         makeWordCell([
-          makeWordParagraph('حجم العبوة', { size: 14, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
+          makeWordParagraph('حجم العبوة', { size: 20, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
         ], { columnSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.CENTER }),
         makeWordCell([
-          makeWordParagraph('منطقة السحب', { size: 14, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
+          makeWordParagraph('منطقة السحب', { size: 20, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
         ], { columnSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.CENTER }),
         makeWordCell([
-          makeWordParagraph('عدد العبوات', { size: 14, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
+          makeWordParagraph('عدد العبوات', { size: 20, bold: true, alignment: d.AlignmentType.CENTER, color: 'FFFFFF' }),
         ], { columnSpan: 2, fill: WORD_HEADER_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.CENTER })
       ], { tableHeader: true })
     ];
@@ -1501,22 +1659,85 @@
 
   function buildWordSampleDataRow(sample) {
     const d = window.docx;
+    const fill = sample.isPlaceholder ? WORD_PLACEHOLDER_FILL : WORD_CELL_FILL;
+    const textColor = sample.isPlaceholder ? WORD_MUTED_COLOR : WORD_TEXT_COLOR;
 
-    return makeWordTableRow([
-      makeWordTextCell(sample.index, { columnSpan: 1, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordTextCell(sample.source, { columnSpan: 3, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordTextCell(sample.productType, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordChoiceListCell(sample.usageType, USAGE_TYPES, { columnSpan: 2 }),
-      makeWordTextCell(sample.totalCapacity, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordChoiceListCell(sample.totalMethod, MEASUREMENT_METHODS, { columnSpan: 2 }),
-      makeWordTextCell(sample.presentQuantity, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordChoiceListCell(sample.presentMethod, MEASUREMENT_METHODS, { columnSpan: 2 }),
-      makeWordTextCell(sample.packSize, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordTextCell(sample.sampleArea, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordTextCell(sample.containerCount, { columnSpan: 2, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, size: 16, color: WORD_TEXT_COLOR }),
-      makeWordChoiceListCell(sample.retention, RETENTION_CHOICES, { columnSpan: 2 }),
-      makeWordTextCell(sample.notes, { columnSpan: 5, fill: WORD_CELL_FILL, alignment: d.AlignmentType.CENTER, verticalAlign: d.VerticalAlign.TOP, size: 14, color: WORD_TEXT_COLOR })
-    ]);
+    const cells = [
+      makeWordTextCell(sample.index, { columnSpan: 1, fill, alignment: d.AlignmentType.CENTER, bold: true, size: 21, color: textColor }),
+      makeWordSampleValueCell(sample.source, { columnSpan: 3, fill, placeholder: sample.isPlaceholder, color: textColor }),
+      makeWordChoiceListCell(sample.productType, PRODUCT_TYPES, { columnSpan: 2, fill, color: textColor }),
+      makeWordChoiceListCell(sample.usageType, USAGE_TYPES, { columnSpan: 2, fill, color: textColor }),
+      makeWordSampleValueCell(sample.totalCapacity, { columnSpan: 2, fill, placeholder: sample.isPlaceholder, color: textColor }),
+      makeWordChoiceListCell(sample.totalMethod, MEASUREMENT_METHODS, { columnSpan: 2, fill, color: textColor }),
+      makeWordSampleValueCell(sample.presentQuantity, { columnSpan: 2, fill, placeholder: sample.isPlaceholder, color: textColor }),
+      makeWordChoiceListCell(sample.presentMethod, MEASUREMENT_METHODS, { columnSpan: 2, fill, color: textColor }),
+      makeWordChoiceListCell(sample.packSize, PACK_SIZE_CHOICES, { columnSpan: 2, fill, color: textColor, includeOther: true }),
+      makeWordSampleValueCell(sample.sampleArea, { columnSpan: 2, fill, placeholder: sample.isPlaceholder, color: textColor }),
+      makeWordSampleValueCell(sample.containerCount, { columnSpan: 2, fill, placeholder: sample.isPlaceholder, color: textColor }),
+      makeWordRetentionCell(sample, { columnSpan: 2, fill, color: textColor }),
+      makeWordSampleValueCell(sample.notes, { columnSpan: 5, fill, placeholder: sample.isPlaceholder, color: textColor, alignment: d.AlignmentType.RIGHT, lines: 3, verticalAlign: d.VerticalAlign.TOP, size: 20 })
+    ];
+
+    // Apply diagonal strikethrough borders to all cells in placeholder (empty) rows
+    if (sample.isPlaceholder) {
+      cells.forEach(cell => injectDiagonalBorders(cell));
+    }
+
+    return makeWordTableRow(cells);
+  }
+
+  function makeWordSampleValueCell(text, options = {}) {
+    const d = window.docx;
+    const value = String(text ?? '').trim();
+
+    if (!value && options.placeholder) {
+      const lines = options.lines ?? 1;
+      const paragraphs = Array.from({ length: lines }, () => makeWordParagraph('....................', {
+        size: options.size ?? 16,
+        alignment: options.alignment ?? d.AlignmentType.CENTER,
+        color: options.color ?? WORD_MUTED_COLOR,
+        after: 0
+      }));
+
+      return makeWordCell(paragraphs, {
+        size: 21,
+        columnSpan: options.columnSpan ?? 1,
+        fill: options.fill ?? WORD_PLACEHOLDER_FILL,
+        alignment: options.alignment ?? d.AlignmentType.CENTER,
+        verticalAlign: options.verticalAlign ?? d.VerticalAlign.CENTER
+      });
+    }
+
+    return makeWordTextCell(value, {
+      columnSpan: options.columnSpan ?? 1,
+      fill: options.fill ?? WORD_CELL_FILL,
+      alignment: options.alignment ?? d.AlignmentType.CENTER,
+      verticalAlign: options.verticalAlign ?? d.VerticalAlign.CENTER,
+      size: 21,
+      color: options.color ?? WORD_TEXT_COLOR
+    });
+  }
+
+  function makeWordRetentionCell(sample, options = {}) {
+    const d = window.docx;
+    const selectedChoice = sample.retentionSizeChoice || '';
+    const selectedOther = selectedChoice === 'أخرى';
+    const otherValue = selectedOther ? (sample.retentionOtherSize || sample.retentionSize || '') : '';
+    const countValue = String(sample.retentionCount || '').trim();
+    const paragraphs = [
+      makeWordParagraph('حجم العبوات:', { size: 20, alignment: d.AlignmentType.RIGHT, color: options.color ?? WORD_TEXT_COLOR, after: 0 }),
+      makeWordParagraph(`${selectedChoice === '1 لتر' ? '☑' : '☐'} 1 لتر`, { size: 20, alignment: d.AlignmentType.RIGHT, color: options.color ?? WORD_TEXT_COLOR, after: 0 }),
+      makeWordParagraph(`${selectedOther ? '☑' : '☐'} أخرى ${otherValue || '...............'}`, { size: 20, alignment: d.AlignmentType.RIGHT, color: options.color ?? WORD_TEXT_COLOR, after: 0 }),
+      makeWordParagraph('عدد العبوات:', { size: 20, alignment: d.AlignmentType.RIGHT, color: options.color ?? WORD_TEXT_COLOR, after: 0 }),
+      makeWordParagraph(`( ${countValue || ' '} ) عبوة`, { size: 20, alignment: d.AlignmentType.RIGHT, color: options.color ?? WORD_TEXT_COLOR, after: 0 })
+    ];
+
+    return makeWordCell(paragraphs, {
+      columnSpan: options.columnSpan ?? 1,
+      fill: options.fill ?? WORD_CELL_FILL,
+      alignment: d.AlignmentType.RIGHT,
+      verticalAlign: options.verticalAlign ?? d.VerticalAlign.TOP
+    });
   }
 
   function buildWordSampleSummaryRow(data) {
@@ -1531,20 +1752,139 @@
 
   function buildWordSignatureRows(data) {
     const d = window.docx;
-    console.log(data);
+
     return [
+      buildWordSectionBandRow('التوقيعات'),
       makeWordTableRow([
-        makeWordTextCell('المفتشين', { columnSpan: 18, fill: WORD_SECTION_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 18, color: 'FFFFFF' }),
-        // makeWordBlankCell(3, WORD_SECTION_FILL),
+        makeWordTextCell('المفتش الأول', { columnSpan: 9, fill: WORD_SECTION_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 18, color: 'FFFFFF' }),
+        makeWordTextCell('المفتش الثاني', { columnSpan: 9, fill: WORD_SECTION_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 18, color: 'FFFFFF' }),
         makeWordTextCell('صاحب المنشأة أو المسؤول', { columnSpan: 11, fill: WORD_SECTION_FILL, alignment: d.AlignmentType.CENTER, bold: true, size: 18, color: 'FFFFFF' })
       ]),
-      makeWordTableRow([
-        makeWordCell(buildWordSignatureBlock('المفتش الأول', data.inspector1Name, data.inspector1Id, data.signatures.inspector1), { columnSpan: 9, fill: WORD_CELL_FILL, verticalAlign: d.VerticalAlign.TOP }),
-        makeWordCell(buildWordSignatureBlock('المفتش الثاني', data.inspector2Name, data.inspector2Id, data.signatures.inspector2), { columnSpan: 9, fill: WORD_CELL_FILL, verticalAlign: d.VerticalAlign.TOP }),
-        // makeWordBlankCell(3, WORD_CELL_FILL),
-        makeWordCell(buildWordSignatureBlock('صاحب المنشأة أو المسؤول', data.ownerName, data.ownerId, data.signatures.owner, data.ownerTitle), { columnSpan: 11, fill: WORD_CELL_FILL, verticalAlign: d.VerticalAlign.TOP })
+      buildWordSignatureInfoRow([
+        // { blankSpan: 9 },
+        // { blankSpan: 9 },
+        { label: 'الاسم', value: data.inspector1Name, labelSpan: 3, valueSpan: 9 },
+        { label: 'الاسم', value: data.inspector2Name, labelSpan: 3, valueSpan: 9 },
+        { label: 'الصفة', value: data.ownerTitle, labelSpan: 4, valueSpan: 11 }
+      ]),
+      // buildWordSignatureInfoRow([
+      //   { label: 'الاسم', value: data.ownerName, labelSpan: 4, valueSpan: 7 }
+      // ]),
+      buildWordSignatureInfoRow([
+        { label: 'رقم الهوية', value: data.inspector1Id, labelSpan: 3, valueSpan: 9 },
+        { label: 'رقم الهوية', value: data.inspector2Id, labelSpan: 3, valueSpan: 9 },
+        { label: 'رقم الهوية', value: [data.ownerName, data.ownerId], labelSpan: 4, valueSpan: 11, kind: 'owner' }
+      ]),
+      buildWordSignatureInfoRow([
+        { label: 'التوقيع', value: data.signatures.inspector1, labelSpan: 3, valueSpan: 6, kind: 'signature' },
+        { label: 'التوقيع', value: data.signatures.inspector2, labelSpan: 3, valueSpan: 6, kind: 'signature' },
+        { label: 'التوقيع', value: data.signatures.owner, labelSpan: 4, valueSpan: 7, kind: 'signature' }
       ])
     ];
+  }
+
+  function buildWordSignatureInfoRow(configs) {
+    const d = window.docx;
+    const cells = [];
+
+    configs.forEach(config => {
+      if (config.blankSpan) {
+        cells.push(makeWordBlankCell(config.blankSpan, WORD_CELL_FILL));
+        return;
+      }
+
+
+      if (config.kind === 'signature') {
+        cells.push(makeWordTextCell(config.label, {
+          columnSpan: config.labelSpan,
+          fill: WORD_SECTION_FILL,
+          alignment: d.AlignmentType.CENTER,
+          bold: true,
+          size: 21,
+          color: 'FFFFFF',
+        }));
+        cells.push(buildWordSignatureValueCell(config.value, { columnSpan: config.valueSpan }));
+        return;
+      }
+      
+      if (config.kind === 'owner') {
+        cells.push(
+          new d.TableCell({
+            columnSpan: config.valueSpan,
+            shading: {
+              fill: WORD_CELL_FILL,
+            },
+            children: [
+              new d.Paragraph({
+                alignment: d.AlignmentType.LEFT,
+                bidirectional: true,
+                children: [
+                  new d.TextRun({
+                    text: `الاسم/ ${config.value[0]}`,
+                    // bold: true,
+                    size: 21,
+                    color: WORD_TEXT_COLOR,
+                  }),
+
+                  new d.TextRun({
+                    break: 1,
+                  }),
+
+                  new d.TextRun({
+                    text: `رقم الهوية/ ${config.value[1]}`,
+                    // bold: true,
+                    size: 21,
+                    color: WORD_TEXT_COLOR,
+                  }),
+                ],
+              }),
+            ],
+          })
+        );
+        return;
+      }
+
+      cells.push(makeWordTextCell(`${config.label}/ ${config.value}`, {
+        columnSpan: config.valueSpan,
+        fill: WORD_CELL_FILL,
+        alignment: d.AlignmentType.LEFT,
+        size: 21,
+        color: WORD_TEXT_COLOR
+      }));
+    });
+
+    return makeWordTableRow(cells);
+  }
+
+  function buildWordSignatureValueCell(signatureDataUrl, options = {}) {
+    const d = window.docx;
+
+    if (!signatureDataUrl) {
+      return makeWordPlaceholderCell(options.columnSpan ?? 1);
+    }
+
+    return makeWordCell([
+      new d.Paragraph({
+        alignment: d.AlignmentType.CENTER,
+        bidirectional: true,
+        spacing: { after: 0, before: 0 },
+        shading: {
+          fill: "FFFFFF", // لون أبيض
+          type: d.ShadingType.SOLID,
+        },
+        children: [
+          new d.ImageRun({
+            data: signatureDataUrl,
+            transformation: { width: 180, height: 56 }
+          })
+        ]
+      })
+    ], {
+      columnSpan: options.columnSpan ?? 1,
+      fill: WORD_CELL_FILL,
+      alignment: d.AlignmentType.CENTER,
+      verticalAlign: d.VerticalAlign.CENTER
+    });
   }
 
   function buildWordSignatureBlock(title, name, idNumber, signatureDataUrl, extraTitle) {
@@ -1579,7 +1919,7 @@
         ]
       }));
     } else {
-      children.push(makeWordParagraph('____________________', { size: 16, alignment: d.AlignmentType.CENTER, after: 0 }));
+      children.push(makeWordParagraph('____________________', { size: 21, alignment: d.AlignmentType.CENTER, after: 0 }));
     }
 
     return children;
@@ -1687,6 +2027,23 @@
     });
   }
 
+  function makeWordPlaceholderCell(columnSpan = 1, options = {}) {
+    const d = window.docx;
+    return makeWordCell([
+      makeWordParagraph(options.text ?? '', {
+        size: options.size ?? 16,
+        alignment: options.alignment ?? d.AlignmentType.CENTER,
+        color: options.color ?? WORD_MUTED_COLOR,
+        after: 0
+      })
+    ], {
+      columnSpan,
+      fill: options.fill ?? WORD_PLACEHOLDER_FILL,
+      alignment: options.alignment ?? d.AlignmentType.CENTER,
+      verticalAlign: options.verticalAlign ?? d.VerticalAlign.CENTER
+    });
+  }
+
   function makeWordCell(content, options = {}) {
     const d = window.docx;
     const children = Array.isArray(content)
@@ -1709,6 +2066,84 @@
       margins: options.margins,
       children
     });
+  }
+
+  /**
+   * Injects diagonal borders (tl2br and tr2bl) into a TableCell.
+   *
+   * docx.js does NOT expose diagonal borders in its public API.
+   * The OOXML spec defines them as <w:tl2br> and <w:tr2bl> inside <w:tcBorders>.
+   *
+   * WHY monkey-patching prepForXml is necessary:
+   *   docx.js internally checks `comp instanceof BaseXmlComponent` before calling
+   *   prepForXml on children. Duck-typed objects with a prepForXml method will NOT
+   *   have it called — they get serialized as raw garbage, corrupting the .docx.
+   *
+   * Strategy:
+   *   We monkey-patch the prepForXml() method on the cell's TableCellProperties
+   *   (w:tcPr). After the original serialization produces the final XML object tree,
+   *   we post-process it to inject the diagonal border entries into the serialized
+   *   w:tcBorders array. This avoids all instanceof issues.
+   */
+  function injectDiagonalBorders(cell, options = {}) {
+    const style = options.style ?? 'single';
+    const size = String(options.size ?? 6);
+    const color = options.color ?? '999999';
+    const space = String(options.space ?? 0);
+
+    // The final serialized XML objects to inject
+    const tl2brXml = { 'w:tl2br': { _attr: { 'w:val': style, 'w:sz': size, 'w:color': color, 'w:space': space } } };
+    const tr2blXml = { 'w:tr2bl': { _attr: { 'w:val': style, 'w:sz': size, 'w:color': color, 'w:space': space } } };
+
+    // Navigate to TableCellProperties (w:tcPr) — always root[0] of a TableCell
+    const tcPr = cell.root?.[0];
+    if (!tcPr || typeof tcPr.prepForXml !== 'function') {
+      return cell;
+    }
+
+    // Monkey-patch prepForXml to post-process the serialized output
+    const originalPrepForXml = tcPr.prepForXml.bind(tcPr);
+    tcPr.prepForXml = function (context) {
+      const result = originalPrepForXml(context);
+      if (!result || !result['w:tcPr']) {
+        return result;
+      }
+
+      let tcPrChildren = result['w:tcPr'];
+
+      // Ensure we have a mutable array to work with.
+      // prepForXml returns: EMPTY_OBJECT if empty, single {_attr} if 1 attr-child, or array.
+      if (!Array.isArray(tcPrChildren)) {
+        tcPrChildren = (tcPrChildren && typeof tcPrChildren === 'object' && Object.keys(tcPrChildren).length > 0)
+          ? [tcPrChildren]
+          : [];
+        result['w:tcPr'] = tcPrChildren;
+      }
+
+      // Look for an existing w:tcBorders entry in the serialized array
+      const bordersEntry = tcPrChildren.find(function (child) {
+        return child && typeof child === 'object' && 'w:tcBorders' in child;
+      });
+
+      if (bordersEntry) {
+        // Append diagonal borders to the existing w:tcBorders children
+        let borders = bordersEntry['w:tcBorders'];
+        if (Array.isArray(borders)) {
+          borders.push(tl2brXml, tr2blXml);
+        } else if (borders && typeof borders === 'object' && Object.keys(borders).length > 0) {
+          bordersEntry['w:tcBorders'] = [borders, tl2brXml, tr2blXml];
+        } else {
+          bordersEntry['w:tcBorders'] = [tl2brXml, tr2blXml];
+        }
+      } else {
+        // No existing borders — create a new w:tcBorders element
+        tcPrChildren.push({ 'w:tcBorders': [tl2brXml, tr2blXml] });
+      }
+
+      return result;
+    };
+
+    return cell;
   }
 
   function makeWordParagraphFromRuns(runs, options = {}) {
@@ -1747,11 +2182,10 @@
         runs.push(makeWordRun('   ', { size: textSize }));
       }
 
-      runs.push(makeWordRun(active ? '☑ ' : '☒ ', {
+      runs.push(makeWordRun(active ? '☑ ' : '☐ ', {
         font: 'Segoe UI Symbol',
         size: textSize,
-        // color: active ? WORD_TITLE_COLOR : WORD_MUTED_COLOR
-        color: WORD_MUTED_COLOR
+        color: options.markColor ?? WORD_MUTED_COLOR
       }));
 
       runs.push(makeWordRun(choice, {
@@ -1772,21 +2206,24 @@
 
   function makeWordChoiceListCell(selectedValue, choices, options = {}) {
     const d = window.docx;
-    const selected = String(selectedValue ?? '');
+    const selected = String(selectedValue ?? '').trim();
+    const includeOther = Boolean(options.includeOther);
+    const otherLabel = options.otherLabel ?? 'أخرى';
+    const otherValue = options.otherValue ?? resolveOtherOptionValue(selected, choices);
     const paragraphs = choices.map(choice => {
       const isActive = choice === selected;
       const runs = [];
 
-      runs.push(makeWordRun(isActive ? '☑ ' : '☒ ', {
+      runs.push(makeWordRun(isActive ? '☑ ' : '☐ ', {
         font: 'Segoe UI Symbol',
-        size: options.markSize ?? 16,
+        size: options.markSize ?? 24,
         bold: isActive,
-        color: WORD_TEXT_COLOR
+        color: options.color ?? WORD_TEXT_COLOR
       }));
 
       runs.push(makeWordRun(choice, {
-        size: options.size ?? 16,
-        color: WORD_TEXT_COLOR,
+        size: options.size ?? 21,
+        color: options.color ?? WORD_TEXT_COLOR,
         font: options.font ?? 'Traditional Arabic'
       }));
 
@@ -1797,6 +2234,30 @@
         before: 0
       });
     });
+
+    if (includeOther) {
+      const otherActive = Boolean(otherValue);
+      const otherRuns = [
+        makeWordRun(otherActive ? '☑ ' : '☐ ', {
+          font: 'Segoe UI Symbol',
+          size: options.markSize ?? 16,
+          bold: otherActive,
+          color: options.color ?? WORD_TEXT_COLOR
+        }),
+        makeWordRun(`${otherLabel} ${otherValue || '...............'}`, {
+          size: options.size ?? 16,
+          color: options.color ?? WORD_TEXT_COLOR,
+          font: options.font ?? 'Traditional Arabic'
+        })
+      ];
+
+      paragraphs.push(makeWordParagraphFromRuns(otherRuns, {
+        alignment: options.alignment ?? d.AlignmentType.RIGHT,
+        bidirectional: options.bidirectional ?? true,
+        after: 0,
+        before: 0
+      }));
+    }
 
     return makeWordCell(paragraphs, {
       columnSpan: options.columnSpan ?? 1,

@@ -470,7 +470,8 @@
   /* Retention block */
   .retention-block { display: flex; flex-direction: column; gap: 5px; font-size: .76rem; text-align: right; }
   .ret-row { display: flex; align-items: center; gap: 4px; }
-  .ret-row input[type="text"] { width: 60px; }
+  .ret-row input[type="text"],
+  .ret-row input[type="number"] { width: 60px; }
   
   /* Samples Footer */
   .samples-footer {
